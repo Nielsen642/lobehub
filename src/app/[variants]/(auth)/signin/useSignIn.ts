@@ -51,7 +51,10 @@ export const useSignIn = () => {
   });
   const serverConfigInit = useAuthServerConfigStore((s) => s.serverConfigInit);
   const oAuthSSOProviders = useAuthServerConfigStore((s) => s.serverConfig.oAuthSSOProviders) || [];
-  const { ssoProviders, preSocialSigninCheck, getAdditionalData } = useBusinessSignin();
+  const oAuthSSOProviderLabels =
+    useAuthServerConfigStore((s) => s.serverConfig.oAuthSSOProviderLabels) || {};
+  const { ssoProviders, ssoProviderLabels, preSocialSigninCheck, getAdditionalData } =
+    useBusinessSignin();
 
   useEffect(() => {
     const emailParam = searchParams.get('email');
@@ -259,6 +262,7 @@ export const useSignIn = () => {
   };
 
   const resolvedProviders = ENABLE_BUSINESS_FEATURES ? ssoProviders : oAuthSSOProviders;
+  const resolvedLabels = ENABLE_BUSINESS_FEATURES ? ssoProviderLabels : oAuthSSOProviderLabels;
   const sortedProviders = lastAuthProvider
     ? [...resolvedProviders].sort((a, b) => {
         if (a === lastAuthProvider) return -1;
@@ -280,6 +284,7 @@ export const useSignIn = () => {
     isSocialOnly,
     lastAuthProvider,
     loading,
+    oAuthSSOProviderLabels: resolvedLabels,
     oAuthSSOProviders: sortedProviders,
     serverConfigInit: ENABLE_BUSINESS_FEATURES ? true : serverConfigInit,
     socialLoading,
