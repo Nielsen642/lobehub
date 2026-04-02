@@ -280,17 +280,19 @@ export const createOpenAICompatibleRuntime = <T extends Record<string, any> = an
 
       const log = debug(`${this.logPrefix}:shouldUseResponsesAPI`);
 
-      // Priority 0: Check built-in responsesAPIModels FIRST (highest priority)
-      // These models MUST use Responses API regardless of user settings
-      if (model && responsesAPIModels.has(model)) {
-        log('using Responses API: model %s in built-in responsesAPIModels (forced)', model);
-        return true;
+      // Priority 0: userApiMode is explicitly set (user's choice takes precedence)
+      // This allows users with OpenAI-compatible proxies to force chat/completions
+      // even for models that normally require Responses API
+      if (userApiMode === 'chatCompletion') {
+        log('using Chat Completions API: userApiMode=%s (user override)', userApiMode);
+        return false;
       }
 
-      // Priority 1: userApiMode is explicitly set to 'chatCompletion' (user disabled the switch)
-      if (userApiMode === 'chatCompletion') {
-        log('using Chat Completions API: userApiMode=%s', userApiMode);
-        return false;
+      // Priority 1: Check built-in responsesAPIModels
+      // These models use Responses API by default when user hasn't explicitly chosen
+      if (model && responsesAPIModels.has(model)) {
+        log('using Responses API: model %s in built-in responsesAPIModels', model);
+        return true;
       }
 
       // Priority 2: When user enables the switch (userApiMode === 'responses')
