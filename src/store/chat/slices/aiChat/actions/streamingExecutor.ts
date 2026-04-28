@@ -27,7 +27,7 @@ import { messageService } from '@/services/message';
 import { getAgentStoreState } from '@/store/agent';
 import { agentSelectors } from '@/store/agent/selectors';
 import { createAgentExecutors } from '@/store/chat/agents/createAgentExecutors';
-import { type ChatStore, useChatStore } from '@/store/chat/store';
+import { type ChatStore } from '@/store/chat/store';
 import { pageAgentRuntime } from '@/store/tool/slices/builtin/executors/lobe-page-agent';
 import { type StoreSetter } from '@/store/types';
 import { toolInterventionSelectors } from '@/store/user/selectors';
@@ -711,8 +711,7 @@ export class StreamingExecutorActionImpl {
           merged.files.length > 0 ? merged.files.map((id) => ({ id }) as any) : undefined;
 
         setTimeout(() => {
-          useChatStore
-            .getState()
+          this.#get()
             .sendMessage({
               context: execContext,
               editorData: merged.editorData,
