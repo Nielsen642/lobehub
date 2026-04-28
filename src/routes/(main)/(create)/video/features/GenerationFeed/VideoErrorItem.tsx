@@ -31,23 +31,36 @@ const VideoErrorItem = memo<VideoErrorItemProps>(
 
       if (errorBody) {
         const knownErrorTypes = Object.values(AgentRuntimeErrorType);
-        if (
-          knownErrorTypes.includes(
-            errorBody as (typeof AgentRuntimeErrorType)[keyof typeof AgentRuntimeErrorType],
-          )
-        ) {
-          const translationKey = `response.${errorBody}`;
+        const errorType = knownErrorTypes.find((type) => errorBody === type);
+
+        if (errorType) {
+          const translationKey = `response.${errorType}`;
           const translated = tError(translationKey as any);
 
           if (translated === translationKey || (translated as string).startsWith('response.')) {
-            const directTranslated = tError(errorBody as any);
-            if (directTranslated !== errorBody) {
+            const directTranslated = tError(errorType as any);
+            if (directTranslated !== errorType) {
               return directTranslated as string;
             }
             return errorBody;
           }
 
           return translated as string;
+        }
+
+        // --- Localize upstream error messages ---
+        const lowerBody = errorBody.toLowerCase();
+        if (lowerBody.includes('balance') || lowerBody.includes('credit')) {
+          return tError('response.InsufficientBudgetForModel');
+        }
+        if (lowerBody.includes('overload') || lowerBody.includes('too many requests')) {
+          return tError('response.QuotaLimitReached');
+        }
+        if (lowerBody.includes('api key') || lowerBody.includes('authentication')) {
+          return tError('response.InvalidProviderAPIKey', { provider: 'Provider' });
+        }
+        if (lowerBody.includes('model not found')) {
+          return tError('response.ModelNotFound');
         }
       }
 

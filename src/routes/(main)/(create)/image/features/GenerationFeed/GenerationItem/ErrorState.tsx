@@ -28,21 +28,19 @@ export const ErrorState = memo<ErrorStateProps>(
       if (errorBody) {
         // Check if the error body is an AgentRuntimeErrorType that needs translation
         const knownErrorTypes = Object.values(AgentRuntimeErrorType);
-        if (
-          knownErrorTypes.includes(
-            errorBody as (typeof AgentRuntimeErrorType)[keyof typeof AgentRuntimeErrorType],
-          )
-        ) {
+        const errorType = knownErrorTypes.find((type) => errorBody === type);
+
+        if (errorType) {
           // Use localized error message - ComfyUI errors are under 'response' namespace
-          const translationKey = `response.${errorBody}`;
+          const translationKey = `response.${errorType}`;
           const translated = tError(translationKey as any);
 
           // If translation key is not found, it returns the key itself
           // Check if we got back the key (meaning translation failed)
           if (translated === translationKey || (translated as string).startsWith('response.')) {
             // Try without any prefix (for backwards compatibility)
-            const directTranslated = tError(errorBody as any);
-            if (directTranslated !== errorBody) {
+            const directTranslated = tError(errorType as any);
+            if (directTranslated !== errorType) {
               return directTranslated as string;
             }
             // Final fallback to the original error message
@@ -50,6 +48,21 @@ export const ErrorState = memo<ErrorStateProps>(
           }
 
           return translated as string;
+        }
+
+        // --- Localize upstream error messages ---
+        const lowerBody = errorBody.toLowerCase();
+        if (lowerBody.includes('balance') || lowerBody.includes('credit')) {
+          return tError('response.InsufficientBudgetForModel');
+        }
+        if (lowerBody.includes('overload') || lowerBody.includes('too many requests')) {
+          return tError('response.QuotaLimitReached');
+        }
+        if (lowerBody.includes('api key') || lowerBody.includes('authentication')) {
+          return tError('response.InvalidProviderAPIKey', { provider: 'Provider' });
+        }
+        if (lowerBody.includes('model not found')) {
+          return tError('response.ModelNotFound');
         }
       }
 
