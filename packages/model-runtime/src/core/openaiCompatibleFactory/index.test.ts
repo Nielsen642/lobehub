@@ -3039,4 +3039,112 @@ describe('LobeOpenAICompatibleFactory', () => {
       ]);
     });
   });
+
+  // Tests for shouldUseResponsesAPI priority logic.
+  // The method is private; we exercise it via `(instance as any)` to keep coverage
+  // close to the unit under test without restructuring production code.
+  describe('shouldUseResponsesAPI', () => {
+    // 'o1-pro' is a member of the built-in responsesAPIModels set
+    // (packages/model-runtime/src/const/models.ts).
+    const builtInResponsesModel = 'o1-pro';
+    const regularModel = 'gpt-4o-mini';
+
+    it('returns false when user explicitly disables Responses API, even for built-in models', () => {
+      // Priority 0: userApiMode='chatCompletion' is the user's explicit opt-out.
+      // Required so users behind OpenAI-compatible proxies (CLIProxyAPI, LiteLLM, One-API)
+      // can route every model through /v1/chat/completions.
+      const result = (instance as any).shouldUseResponsesAPI({
+        model: builtInResponsesModel,
+        userApiMode: 'chatCompletion',
+      });
+      expect(result).toBe(false);
+    });
+
+    it('returns true for built-in responsesAPIModels when no user override is set', () => {
+      // Priority 1: default behavior preserved for users who have not touched the toggle.
+      const result = (instance as any).shouldUseResponsesAPI({
+        model: builtInResponsesModel,
+      });
+      expect(result).toBe(true);
+    });
+
+    it('returns true for built-in models when userApiMode is responses', () => {
+      const result = (instance as any).shouldUseResponsesAPI({
+        model: builtInResponsesModel,
+        userApiMode: 'responses',
+      });
+      expect(result).toBe(true);
+    });
+
+    it('returns true when userApiMode=responses for any model (no useResponseModels filter)', () => {
+      // Priority 2: opt-in switch routes every model through Responses API by default.
+      const result = (instance as any).shouldUseResponsesAPI({
+        model: regularModel,
+        userApiMode: 'responses',
+      });
+      expect(result).toBe(true);
+    });
+
+    it('respects useResponseModels filter when userApiMode=responses', () => {
+      // Priority 2: with a filter, only matching models go through Responses API.
+      const matching = (instance as any).shouldUseResponsesAPI({
+        flagUseResponseModels: ['gpt-4'],
+        model: 'gpt-4o',
+        userApiMode: 'responses',
+      });
+      expect(matching).toBe(true);
+
+      const nonMatching = (instance as any).shouldUseResponsesAPI({
+        flagUseResponseModels: ['gpt-4'],
+        model: 'claude-3-5-sonnet',
+        userApiMode: 'responses',
+      });
+      expect(nonMatching).toBe(false);
+    });
+
+    it('returns true when explicit responseApi flag is set', () => {
+      // Priority 3
+      const result = (instance as any).shouldUseResponsesAPI({
+        model: regularModel,
+        responseApi: true,
+      });
+      expect(result).toBe(true);
+    });
+
+    it('returns true when factory-level flagUseResponse is set', () => {
+      // Priority 4
+      const result = (instance as any).shouldUseResponsesAPI({
+        flagUseResponse: true,
+        model: regularModel,
+      });
+      expect(result).toBe(true);
+    });
+
+    it('matches model against flagUseResponseModels patterns when no userApiMode', () => {
+      // Priority 5: regex pattern match for instance-level config.
+      const result = (instance as any).shouldUseResponsesAPI({
+        flagUseResponseModels: [/^gpt-4/],
+        model: 'gpt-4o',
+      });
+      expect(result).toBe(true);
+    });
+
+    it('returns false for regular models with no special config', () => {
+      const result = (instance as any).shouldUseResponsesAPI({
+        model: regularModel,
+      });
+      expect(result).toBe(false);
+    });
+
+    it('user override takes precedence over factory-level flagUseResponse', () => {
+      // Regression guard: even if a downstream provider sets flagUseResponse=true,
+      // the user's explicit chatCompletion choice still wins.
+      const result = (instance as any).shouldUseResponsesAPI({
+        flagUseResponse: true,
+        model: builtInResponsesModel,
+        userApiMode: 'chatCompletion',
+      });
+      expect(result).toBe(false);
+    });
+  });
 });
