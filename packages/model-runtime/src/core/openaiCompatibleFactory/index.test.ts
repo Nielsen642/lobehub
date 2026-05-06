@@ -3044,15 +3044,17 @@ describe('LobeOpenAICompatibleFactory', () => {
   // The method is private; we exercise it via `(instance as any)` to keep coverage
   // close to the unit under test without restructuring production code.
   describe('shouldUseResponsesAPI', () => {
-    // 'o1-pro' is a member of the built-in responsesAPIModels set
+    // 'gpt-5.5' is a member of the soft-preferred responsesAPIModels set —
+    // it works through chat/completions, so the user's toggle must be honored.
     // (packages/model-runtime/src/const/models.ts).
-    const builtInResponsesModel = 'o1-pro';
+    const builtInResponsesModel = 'gpt-5.5';
     const regularModel = 'gpt-4o-mini';
 
-    it('returns false when user explicitly disables Responses API, even for built-in models', () => {
+    it('returns false when user explicitly disables Responses API for soft-preferred models', () => {
       // Priority 0: userApiMode='chatCompletion' is the user's explicit opt-out.
       // Required so users behind OpenAI-compatible proxies (CLIProxyAPI, LiteLLM, One-API)
-      // can route every model through /v1/chat/completions.
+      // can route soft-preferred models through /v1/chat/completions.
+      // Required models (Pro tier, etc.) are exempt and tested separately below.
       const result = (instance as any).shouldUseResponsesAPI({
         model: builtInResponsesModel,
         userApiMode: 'chatCompletion',
@@ -3060,7 +3062,7 @@ describe('LobeOpenAICompatibleFactory', () => {
       expect(result).toBe(false);
     });
 
-    it('returns true for built-in responsesAPIModels when no user override is set', () => {
+    it('returns true for soft-preferred responsesAPIModels when no user override is set', () => {
       // Priority 1: default behavior preserved for users who have not touched the toggle.
       const result = (instance as any).shouldUseResponsesAPI({
         model: builtInResponsesModel,
@@ -3068,7 +3070,7 @@ describe('LobeOpenAICompatibleFactory', () => {
       expect(result).toBe(true);
     });
 
-    it('returns true for built-in models when userApiMode is responses', () => {
+    it('returns true for soft-preferred models when userApiMode is responses', () => {
       const result = (instance as any).shouldUseResponsesAPI({
         model: builtInResponsesModel,
         userApiMode: 'responses',
@@ -3142,6 +3144,38 @@ describe('LobeOpenAICompatibleFactory', () => {
       const result = (instance as any).shouldUseResponsesAPI({
         flagUseResponse: true,
         model: builtInResponsesModel,
+        userApiMode: 'chatCompletion',
+      });
+      expect(result).toBe(false);
+    });
+
+    // Required models: no /v1/chat/completions equivalent, user override is ignored.
+    // 'gpt-5.5-pro' is a member of responsesAPIRequiredModels.
+    const requiredModel = 'gpt-5.5-pro';
+
+    it('returns true for required models even when user disables Responses API', () => {
+      // Regression guard for the gpt-5.5-pro case raised in PR #13516 review:
+      // toggling enableResponseApi off must not break Pro-tier models that
+      // have no chat/completions endpoint.
+      const result = (instance as any).shouldUseResponsesAPI({
+        model: requiredModel,
+        userApiMode: 'chatCompletion',
+      });
+      expect(result).toBe(true);
+    });
+
+    it('returns true for required models with no config at all', () => {
+      const result = (instance as any).shouldUseResponsesAPI({
+        model: requiredModel,
+      });
+      expect(result).toBe(true);
+    });
+
+    it('returns false for soft-preferred models when user disables Responses API', () => {
+      // 'gpt-5.5' is in responsesAPIModels but NOT in responsesAPIRequiredModels:
+      // it works through chat/completions, so the toggle must be honored.
+      const result = (instance as any).shouldUseResponsesAPI({
+        model: 'gpt-5.5',
         userApiMode: 'chatCompletion',
       });
       expect(result).toBe(false);
