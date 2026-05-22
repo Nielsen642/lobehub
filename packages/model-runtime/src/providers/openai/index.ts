@@ -1,6 +1,5 @@
 import { ModelProvider } from 'model-bank';
 
-import { responsesAPIModels } from '../../const/models';
 import { pruneReasoningPayload } from '../../core/contextBuilders/openai';
 import type { OpenAICompatibleFactoryOptions } from '../../core/openaiCompatibleFactory';
 import { createOpenAICompatibleRuntime } from '../../core/openaiCompatibleFactory';
@@ -30,7 +29,10 @@ export const params = {
     handlePayload: (payload) => {
       const { enabledSearch, model, ...rest } = payload;
 
-      if (responsesAPIModels.has(model) || enabledSearch) {
+      // Note: responsesAPIModels check is handled by shouldUseResponsesAPI() in the factory,
+      // which respects the user's enableResponseApi toggle. Only enabledSearch (web search)
+      // should force Responses API mode here, as it's a feature requirement, not a model default.
+      if (enabledSearch) {
         return { ...rest, apiMode: 'responses', enabledSearch, model } as ChatStreamPayload;
       }
 

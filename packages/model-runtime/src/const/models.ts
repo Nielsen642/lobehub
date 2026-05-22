@@ -21,9 +21,14 @@ export const disableStreamModels = new Set([
 ]);
 
 /**
- * models use Responses API only
+ * Models that have no `/v1/chat/completions` equivalent and MUST use the
+ * Responses API. The user's `enableResponseApi` toggle is ignored for these
+ * models — sending them to chat/completions would always fail.
+ *
+ * Membership criterion: the model is published only on the Responses endpoint
+ * (Pro tier, deep-research, codex, computer-use).
  */
-export const responsesAPIModels = new Set([
+export const responsesAPIRequiredModels = new Set([
   'o1-pro',
   'o1-pro-2025-03-19',
   'o3-deep-research',
@@ -41,17 +46,30 @@ export const responsesAPIModels = new Set([
   'gpt-5.1-codex',
   'gpt-5.1-codex-mini',
   'gpt-5.1-codex-max',
-  'gpt-5.2',
   'gpt-5.2-codex',
-  'gpt-5.2-pro-2025-12-11',
   'gpt-5.2-pro',
+  'gpt-5.2-pro-2025-12-11',
   'gpt-5.3-codex',
+  'gpt-5.4-pro',
+  'gpt-5.5-pro',
+]);
+
+/**
+ * Models that *prefer* the Responses API (richer streaming, built-in tools)
+ * but also work via `/v1/chat/completions`. The user's `enableResponseApi`
+ * toggle is honored: turning it off routes these models through chat/completions,
+ * which is what users behind OpenAI-compatible proxies (CLIProxyAPI, LiteLLM,
+ * One-API) need.
+ *
+ * Required models above are intentionally excluded — they cannot be opted out of.
+ */
+export const responsesAPIModels = new Set([
+  ...responsesAPIRequiredModels,
+  'gpt-5.2',
   'gpt-5.4',
   'gpt-5.4-mini',
   'gpt-5.4-nano',
-  'gpt-5.4-pro',
   'gpt-5.5',
-  'gpt-5.5-pro',
 ]);
 
 /**

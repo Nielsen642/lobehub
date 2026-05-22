@@ -8,7 +8,7 @@ import type { ClientOptions } from 'openai';
 import OpenAI from 'openai';
 import type { Stream } from 'openai/streaming';
 
-import { responsesAPIModels } from '../../const/models';
+import { responsesAPIModels, responsesAPIRequiredModels } from '../../const/models';
 import type {
   ChatCompletionErrorPayload,
   ChatCompletionTool,
@@ -333,17 +333,27 @@ export const createOpenAICompatibleRuntime = <T extends Record<string, any> = an
 
       const log = debug(`${this.logPrefix}:shouldUseResponsesAPI`);
 
-      // Priority 0: Check built-in responsesAPIModels FIRST (highest priority)
-      // These models MUST use Responses API regardless of user settings
-      if (model && responsesAPIModels.has(model)) {
-        log('using Responses API: model %s in built-in responsesAPIModels (forced)', model);
+      // Priority -1: required models always use Responses API.
+      // These models (Pro tier, deep-research, codex, computer-use) have no
+      // /v1/chat/completions equivalent, so the user's toggle cannot override.
+      if (model && responsesAPIRequiredModels.has(model)) {
+        log('using Responses API: model %s is in responsesAPIRequiredModels', model);
         return true;
       }
 
-      // Priority 1: userApiMode is explicitly set to 'chatCompletion' (user disabled the switch)
+      // Priority 0: userApiMode is explicitly set (user's choice takes precedence)
+      // This allows users with OpenAI-compatible proxies to force chat/completions
+      // for soft-preferred models. Required models above are exempt.
       if (userApiMode === 'chatCompletion') {
-        log('using Chat Completions API: userApiMode=%s', userApiMode);
+        log('using Chat Completions API: userApiMode=%s (user override)', userApiMode);
         return false;
+      }
+
+      // Priority 1: Check built-in responsesAPIModels (soft-preferred set).
+      // These models use Responses API by default when user hasn't explicitly chosen.
+      if (model && responsesAPIModels.has(model)) {
+        log('using Responses API: model %s in built-in responsesAPIModels', model);
+        return true;
       }
 
       // Priority 2: When user enables the switch (userApiMode === 'responses')
