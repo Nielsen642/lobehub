@@ -24,7 +24,6 @@ import { globalAgentContextManager } from '@/helpers/GlobalAgentContextManager';
 import { filterToolIds } from '@/helpers/toolFilters';
 
 import { type AgentStoreState } from '../initialState';
-import { getLocalAgentWorkingDirectory } from '../utils/localAgentWorkingDirectoryStorage';
 import { builtinAgentSelectors } from './builtinAgentSelectors';
 
 // ==========   Meta   ============== //
@@ -271,7 +270,7 @@ const currentAgentWorkingDirectory = (s: AgentStoreState): string | undefined =>
     if (!activeAgentId) return globalAgentContextManager.getContext().homePath;
 
     return (
-      getLocalAgentWorkingDirectory(activeAgentId) ??
+      s.localAgentWorkingDirectoryMap[activeAgentId] ??
       globalAgentContextManager.getContext().homePath
     );
   })();
@@ -292,11 +291,15 @@ const canCurrentAgentPublishToCommunity = (s: AgentStoreState): boolean =>
 const currentAgentHeterogeneousProviderType = (s: AgentStoreState) =>
   currentAgentConfig(s)?.agencyConfig?.heterogeneousProvider?.type;
 
+const currentAgentExecutionTarget = (s: AgentStoreState) =>
+  currentAgentConfig(s)?.agencyConfig?.executionTarget;
+
 const getAgentDocumentsById = (agentId: string) => (s: AgentStoreState) =>
   s.agentDocumentsMap[agentId];
 
 export const agentSelectors = {
   canCurrentAgentPublishToCommunity,
+  currentAgentExecutionTarget,
   currentAgentHeterogeneousProviderType,
   currentAgentAvatar,
   currentAgentBackgroundColor,

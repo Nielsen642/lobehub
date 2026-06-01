@@ -39,6 +39,14 @@ const topicProcedure = authedProcedure.use(serverDatabase).use(async (opts) => {
 });
 
 export const topicRouter = router({
+  getTopicDetail: topicProcedure
+    .input(z.object({ id: z.string() }))
+    .query(async ({ input, ctx }) => {
+      const topic = await ctx.topicModel.findById(input.id);
+      if (!topic) return null;
+      return topic;
+    }),
+
   getTopicContext: topicProcedure
     .input(z.object({ topicId: z.string() }))
     .query(async ({ input, ctx }) => {
@@ -237,6 +245,12 @@ export const topicRouter = router({
         pageSize: z.number().max(100).optional(),
         sessionId: z.string().nullable().optional(),
         triggers: z.array(z.string()).optional(),
+        /**
+         * When true, returns extra card-detail columns (firstUserMessage,
+         * messageCount, cost, tokenUsage, description, trigger). Default false
+         * so the sidebar list stays cheap — only the management page opts in.
+         */
+        withDetails: z.boolean().optional(),
       }),
     )
     .query(async ({ input, ctx }) => {
