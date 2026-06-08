@@ -1,10 +1,10 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DiscoverService } from '@/server/services/discover';
 import { getCanonicalUrl } from '@/server/utils/url';
 
-import { LAST_MODIFIED, Sitemap, SitemapType } from './sitemap';
+import { clearSitemapCaches, LAST_MODIFIED, Sitemap, SitemapType } from './sitemap';
 
 const LOCALE_COUNT = 18;
 
@@ -14,6 +14,10 @@ interface SitemapWithDiscoverService {
 
 describe('Sitemap', () => {
   const sitemap = new Sitemap();
+
+  beforeEach(() => {
+    clearSitemapCaches();
+  });
 
   afterEach(() => {
     vi.useRealTimers();
@@ -302,6 +306,51 @@ describe('Sitemap', () => {
 
       const pageCount = await sitemap.getAssistantPageCount();
       expect(pageCount).toBe(3); // 250 items / 100 per page = ceil(2.5) = 3 pages
+    });
+
+    it('should fall back to empty identifiers when sitemap identifier fetch times out', async () => {
+      vi.useFakeTimers();
+
+      try {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(sitemap['discoverService'], 'getAssistantIdentifiers').mockReturnValue(
+          new Promise<never>(() => {}),
+        );
+
+        const pageCountPromise = sitemap.getAssistantPageCount();
+
+        await vi.advanceTimersByTimeAsync(15_000);
+
+        await expect(pageCountPromise).resolves.toBe(0);
+        expect(consoleError).toHaveBeenCalledWith(
+          '[SitemapIdentifierFetchError] failed to fetch assistant sitemap identifiers',
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('should reuse assistant identifiers for count and page generation', async () => {
+      const identifiers = Array.from({ length: 150 }, (_, i) => ({
+        identifier: `assistant-${i}`,
+        lastModified: '2023-01-01',
+      }));
+
+      const getAssistantIdentifiers = vi
+        .spyOn(sitemap['discoverService'], 'getAssistantIdentifiers')
+        .mockResolvedValue(
+          // @ts-ignore
+          identifiers,
+        );
+
+      const [pageCount, assistantsSitemap] = await Promise.all([
+        sitemap.getAssistantPageCount(),
+        sitemap.getAssistants(1),
+      ]);
+
+      expect(pageCount).toBe(2);
+      expect(assistantsSitemap.length).toBe(100 * LOCALE_COUNT);
+      expect(getAssistantIdentifiers).toHaveBeenCalledTimes(1);
     });
 
     it('should return correct model page count', async () => {
