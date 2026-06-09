@@ -19,15 +19,16 @@ import debug from 'debug';
 import { AgentSkillModel } from '@/database/models/agentSkill';
 import { FileModel } from '@/database/models/file';
 import { UserModel } from '@/database/models/user';
+import type { LobeChatDatabase } from '@/database/type';
 import { filterBuiltinSkills } from '@/helpers/skillFilters';
 import { AgentDocumentsService } from '@/server/services/agentDocuments';
+import { deviceGateway } from '@/server/services/deviceGateway';
 import { FileService } from '@/server/services/file';
 import { MarketService } from '@/server/services/market';
 import { createSandboxService, normalizeSandboxCommandResult } from '@/server/services/sandbox';
 import { SkillResourceService } from '@/server/services/skill/resource';
 import { preprocessLhCommand } from '@/server/services/toolExecution/preprocessLhCommand';
 
-import { deviceGateway } from '../deviceGateway';
 import { type ServerRuntimeRegistration } from './types';
 
 const log = debug('lobe-server:skills-runtime');
@@ -44,6 +45,7 @@ class SkillServerRuntimeService implements SkillRuntimeService {
   private marketService: MarketService;
   private fileService: FileService;
   private fileModel: FileModel;
+  private serverDB: LobeChatDatabase;
   private topicId?: string;
   private userId: string;
 
@@ -52,6 +54,7 @@ class SkillServerRuntimeService implements SkillRuntimeService {
     fileService: FileService;
     marketService: MarketService;
     resourceService: SkillResourceService;
+    serverDB: LobeChatDatabase;
     skillModel: AgentSkillModel;
     topicId?: string;
     userId: string;
@@ -61,6 +64,7 @@ class SkillServerRuntimeService implements SkillRuntimeService {
     this.marketService = options.marketService;
     this.fileService = options.fileService;
     this.fileModel = options.fileModel;
+    this.serverDB = options.serverDB;
     this.topicId = options.topicId;
     this.userId = options.userId;
   }
@@ -99,6 +103,7 @@ class SkillServerRuntimeService implements SkillRuntimeService {
       const sandboxService = createSandboxService({
         fileService: this.fileService,
         marketService: this.marketService,
+        serverDB: this.serverDB,
         topicId: this.topicId,
         userId: this.userId,
       });
@@ -181,6 +186,7 @@ class SkillServerRuntimeService implements SkillRuntimeService {
       const sandboxService = createSandboxService({
         fileService: this.fileService,
         marketService: this.marketService,
+        serverDB: this.serverDB,
         topicId: this.topicId,
         userId: this.userId,
       });
@@ -270,20 +276,25 @@ export const skillsRuntime: ServerRuntimeRegistration = {
       log('Failed to fetch market accessToken for user %s: %O', context.userId, error);
     }
 
-    const skillModel = new AgentSkillModel(context.serverDB, context.userId);
-    const resourceService = new SkillResourceService(context.serverDB, context.userId);
+    const skillModel = new AgentSkillModel(context.serverDB, context.userId, context.workspaceId);
+    const resourceService = new SkillResourceService(
+      context.serverDB,
+      context.userId,
+      context.workspaceId,
+    );
     const marketService = new MarketService({
       accessToken: marketAccessToken,
       userInfo: { userId: context.userId },
     });
-    const fileService = new FileService(context.serverDB, context.userId);
-    const fileModel = new FileModel(context.serverDB, context.userId);
+    const fileService = new FileService(context.serverDB, context.userId, context.workspaceId);
+    const fileModel = new FileModel(context.serverDB, context.userId, context.workspaceId);
 
     const service = new SkillServerRuntimeService({
       fileModel,
       fileService,
       marketService,
       resourceService,
+      serverDB: context.serverDB,
       skillModel,
       topicId: context.topicId,
       userId: context.userId,
@@ -300,7 +311,7 @@ export const skillsRuntime: ServerRuntimeRegistration = {
     // result based on the identifier prefix so the inspector can show
     // "Activate Agent Skill" + the friendly `title`.
     const agentSkillBuiltins: BuiltinSkill[] = context.agentId
-      ? await new AgentDocumentsService(context.serverDB, context.userId)
+      ? await new AgentDocumentsService(context.serverDB, context.userId, context.workspaceId)
           .getAgentSkills(context.agentId)
           .then((skills) =>
             skills.map((skill) => ({

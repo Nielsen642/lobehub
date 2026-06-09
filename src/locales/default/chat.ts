@@ -98,6 +98,9 @@ export default {
   'extendParams.enableReasoning.desc':
     'Let the model reason before answering. Use it for complex tasks.',
   'extendParams.enableReasoning.title': 'Enable Deep Thinking',
+  'extendParams.preserveThinking.desc':
+    'When enabled, assistant historical reasoning will be sent back as context for models. This may increase token usage.',
+  'extendParams.preserveThinking.title': 'Preserve Historical Thinking',
   'extendParams.imageAspectRatio.title': 'Image Aspect Ratio',
   'extendParams.imageResolution.title': 'Image Resolution',
   'extendParams.reasoningBudgetToken.title': 'Thinking Consumption Token',
@@ -176,17 +179,21 @@ export default {
   'heteroAgent.cloudRepo.noRepos': 'No repositories configured. Add them in agent settings.',
   'heteroAgent.cloudRepo.multiSelected': '{{count}} repos selected',
   'heteroAgent.executionTarget.infoTooltip':
-    'Pick a remote device to drive that machine from the web. "This device" runs the agent locally and is only available inside the desktop app.',
+    'Pick a device and the agent uses it as its runtime environment — reading and writing files and operating the computer. Cloud sandbox is provided by LobeHub Marketplace.',
   'heteroAgent.executionTarget.loading': 'Loading devices…',
   'heteroAgent.executionTarget.local': 'This device',
   'heteroAgent.executionTarget.localDesc': 'Run as a local process on this desktop app',
   'heteroAgent.executionTarget.noDevices':
-    'No remote devices yet. Install the desktop app or run `lh connect` on another machine.',
+    'No remote devices yet. Run `lh connect` on another machine to add one.',
+  'heteroAgent.executionTarget.none': 'No device',
+  'heteroAgent.executionTarget.noneDesc': 'No device enabled',
   'heteroAgent.executionTarget.offline': 'Offline',
   'heteroAgent.executionTarget.online': 'Online',
-  'heteroAgent.executionTarget.sandbox': 'Cloud sandbox',
+  'heteroAgent.executionTarget.sandbox': 'Cloud Sandbox',
   'heteroAgent.executionTarget.sandboxDesc': 'Run in an ephemeral cloud sandbox',
   'heteroAgent.executionTarget.downloadDesktop': 'Get Desktop App',
+  'heteroAgent.executionTarget.downloadDesktopDesc': 'Run agents with access to your computer',
+  'heteroAgent.executionTarget.downloadDesktopTitle': 'Get the desktop app',
   'heteroAgent.executionTarget.title': 'Execution Device',
   'heteroAgent.executionTarget.unknownDevice': 'Unknown device',
   'hideForYou':
@@ -823,13 +830,29 @@ export default {
   'taskList.unassignedHint': 'Lobe AI will run this task when no assignee is set',
   'taskList.assigneeSearch.empty': 'No matching agent',
   'taskList.assigneeSearch.placeholder': 'Search agent...',
+  'taskList.contextMenu.copyConfirm': 'Copy',
+  'taskList.contextMenu.copyDescription':
+    'Clone this task (and all its subtasks) into another workspace. Status resets to backlog.',
+  'taskList.contextMenu.copyFailed': 'Failed to copy task',
   'taskList.contextMenu.copyId': 'Copy ID',
   'taskList.contextMenu.copyIdSuccess': 'ID copied',
   'taskList.contextMenu.copyLink': 'Copy Link',
   'taskList.contextMenu.copyLinkSuccess': 'Link copied',
+  'taskList.contextMenu.copySuccess': 'Task copied',
+  'taskList.contextMenu.copyTitle': 'Copy task',
+  'taskList.contextMenu.copyTo': 'Copy to…',
   'taskList.contextMenu.priority': 'Priority',
   'taskList.contextMenu.runNow': 'Run now',
   'taskList.contextMenu.status': 'Status',
+  'taskList.contextMenu.transferConfirm': 'Transfer',
+  'taskList.contextMenu.transferDescription':
+    'Move this task (and all its subtasks) to another workspace. Identifiers will be re-assigned.',
+  'taskList.contextMenu.transferFailed': 'Failed to transfer task',
+  'taskList.contextMenu.transferSuccess': 'Task transferred',
+  'taskList.contextMenu.transferTitle': 'Transfer task',
+  'taskList.contextMenu.transferTo': 'Transfer to…',
+  'taskList.contextMenu.transferWarning':
+    'Cross-workspace references like assigned agent and active topic will be cleared.',
   'taskList.kanban.addTask': 'Create task',
   'taskList.kanban.backlog': 'Backlog',
   'taskList.kanban.canceled': 'Canceled',
@@ -948,7 +971,7 @@ export default {
   'upload.validation.unsupportedFileType':
     'Unsupported file type: {{files}}. Supported images: JPG, PNG, GIF, WebP. Supported documents include PDF, Word, Excel, PowerPoint, Markdown, text, CSV, JSON, and code files.',
   'upload.validation.videoSizeExceeded':
-    'Video file size must not exceed 20MB. Current file size is {{actualSize}}.',
+    'Video file size must not exceed {{maxSize}}. Current file size is {{actualSize}}.',
   'viewMode.fullWidth': 'Full Width',
   'viewMode.normal': 'Standard',
   'viewMode.wideScreen': 'Widescreen',

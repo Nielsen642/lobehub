@@ -69,6 +69,7 @@ export const serverMessagesEngine = async ({
   capabilities,
   userMemory,
   agentBuilderContext,
+  agentGroup,
   botPlatformContext,
   discordContext,
   evalContext,
@@ -91,8 +92,8 @@ export const serverMessagesEngine = async ({
     enableAgentMode,
     enableHistoryCount,
 
-    // File context refs must stay stable; media URLs are sent through structured parts.
-    fileContext: { enabled: true, includeFileUrl: false },
+    // Server-side file access URLs resolve to stable file-proxy URLs in production.
+    fileContext: { enabled: true, includeFileUrl: true },
 
     // Force finish mode (inject summary prompt when maxSteps exceeded)
     forceFinish,
@@ -161,6 +162,7 @@ export const serverMessagesEngine = async ({
 
     // Extended contexts
     ...(agentBuilderContext && { agentBuilderContext }),
+    ...(agentGroup && { agentGroup }),
     ...(botPlatformContext && { botPlatformContext }),
     ...(discordContext && { discordContext }),
     ...(evalContext && { evalContext }),
