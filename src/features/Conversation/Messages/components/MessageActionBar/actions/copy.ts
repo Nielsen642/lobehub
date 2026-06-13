@@ -22,7 +22,7 @@ export const copyAction = defineAction({
 
       return {
         handleClick: async () => {
-          await copyToClipboard(content);
+          await copyToClipboard(content.trim());
           message.success(t('copySuccess'));
         },
         icon: Copy,

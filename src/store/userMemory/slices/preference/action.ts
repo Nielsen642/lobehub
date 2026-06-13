@@ -4,6 +4,7 @@ import { type SWRResponse } from 'swr';
 import useSWR from 'swr';
 
 import { type DisplayPreferenceMemory } from '@/database/repositories/userMemory';
+import { mutate } from '@/libs/swr';
 import { memoryCRUDService, userMemoryService } from '@/services/userMemory';
 import { type StoreSetter } from '@/store/types';
 import { LayersEnum } from '@/types/userMemory';
@@ -41,6 +42,7 @@ export class PreferenceActionImpl {
       q: this.#get().preferencesQuery,
       sort: this.#get().preferencesSort,
     });
+    mutate((key) => typeof key === 'string' && key.startsWith('useFetchPreferences'));
   };
 
   loadMorePreferences = (): void => {

@@ -4,6 +4,7 @@ import { produce } from 'immer';
 import { type SWRResponse } from 'swr';
 import useSWR from 'swr';
 
+import { mutate } from '@/libs/swr';
 import { memoryCRUDService, userMemoryService } from '@/services/userMemory';
 import { type StoreSetter } from '@/store/types';
 import { setNamespace } from '@/utils/storeDebug';
@@ -41,6 +42,7 @@ export class ActivityActionImpl {
       q: this.#get().activitiesQuery,
       sort: this.#get().activitiesSort,
     });
+    mutate((key) => typeof key === 'string' && key.startsWith('useFetchActivities'));
   };
 
   loadMoreActivities = (): void => {

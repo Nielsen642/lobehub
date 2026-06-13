@@ -162,11 +162,13 @@ export class BaseActionImpl {
       case LayersEnum.Activity: {
         await memoryCRUDService.updateActivity(id, { narrative: content });
         resetActivitiesList({ q: this.#get().activitiesQuery, sort: this.#get().activitiesSort });
+        mutate((key) => typeof key === 'string' && key.startsWith('useFetchActivities'));
         break;
       }
       case LayersEnum.Context: {
         await memoryCRUDService.updateContext(id, { description: content });
         resetContextsList({ q: this.#get().contextsQuery, sort: this.#get().contextsSort });
+        mutate((key) => typeof key === 'string' && key.startsWith('useFetchContexts'));
         break;
       }
       case LayersEnum.Experience: {
@@ -175,11 +177,13 @@ export class BaseActionImpl {
           q: this.#get().experiencesQuery,
           sort: this.#get().experiencesSort,
         });
+        mutate((key) => typeof key === 'string' && key.startsWith('useFetchExperiences'));
         break;
       }
       case LayersEnum.Identity: {
         await memoryCRUDService.updateIdentity(id, { description: content });
         resetIdentitiesList({ q: this.#get().identitiesQuery, types: this.#get().identitiesTypes });
+        mutate((key) => typeof key === 'string' && key.startsWith('useFetchIdentities'));
         break;
       }
       case LayersEnum.Preference: {
@@ -188,9 +192,12 @@ export class BaseActionImpl {
           q: this.#get().preferencesQuery,
           sort: this.#get().preferencesSort,
         });
+        mutate((key) => typeof key === 'string' && key.startsWith('useFetchPreferences'));
         break;
       }
     }
+
+    mutate(`memoryDetail-${layer}-${id}`);
 
     // Clear editing state
     this.#get().clearEditingMemory();
