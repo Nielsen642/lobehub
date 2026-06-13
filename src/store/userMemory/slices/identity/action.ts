@@ -9,6 +9,7 @@ import { type SWRResponse } from 'swr';
 import useSWR from 'swr';
 
 import { type AddIdentityEntryResult } from '@/database/models/userMemory';
+import { mutate } from '@/libs/swr';
 import { memoryCRUDService, userMemoryService } from '@/services/userMemory';
 import { type StoreSetter } from '@/store/types';
 import { setNamespace } from '@/utils/storeDebug';
@@ -49,6 +50,7 @@ export class IdentityActionImpl {
       sort: this.#get().identitiesSort,
       types: this.#get().identitiesTypes,
     });
+    mutate((key) => typeof key === 'string' && key.startsWith('useFetchIdentities'));
     return result;
   };
 
@@ -61,6 +63,7 @@ export class IdentityActionImpl {
       sort: this.#get().identitiesSort,
       types: this.#get().identitiesTypes,
     });
+    mutate((key) => typeof key === 'string' && key.startsWith('useFetchIdentities'));
   };
 
   loadMoreIdentities = (): void => {
@@ -101,6 +104,7 @@ export class IdentityActionImpl {
       sort: this.#get().identitiesSort,
       types: this.#get().identitiesTypes,
     });
+    mutate((key) => typeof key === 'string' && key.startsWith('useFetchIdentities'));
     return result;
   };
 

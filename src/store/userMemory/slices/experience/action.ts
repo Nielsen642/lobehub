@@ -4,6 +4,7 @@ import { produce } from 'immer';
 import { type SWRResponse } from 'swr';
 import useSWR from 'swr';
 
+import { mutate } from '@/libs/swr';
 import { memoryCRUDService, userMemoryService } from '@/services/userMemory';
 import { type StoreSetter } from '@/store/types';
 import { setNamespace } from '@/utils/storeDebug';
@@ -40,6 +41,7 @@ export class ExperienceActionImpl {
       q: this.#get().experiencesQuery,
       sort: this.#get().experiencesSort,
     });
+    mutate((key) => typeof key === 'string' && key.startsWith('useFetchExperiences'));
   };
 
   loadMoreExperiences = (): void => {

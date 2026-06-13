@@ -4,6 +4,7 @@ import { type SWRResponse } from 'swr';
 import useSWR from 'swr';
 
 import { type DisplayContextMemory } from '@/database/repositories/userMemory';
+import { mutate } from '@/libs/swr';
 import { memoryCRUDService, userMemoryService } from '@/services/userMemory';
 import { type StoreSetter } from '@/store/types';
 import { LayersEnum } from '@/types/userMemory';
@@ -38,6 +39,7 @@ export class ContextActionImpl {
     await memoryCRUDService.deleteContext(id);
     // Reset list to refresh
     this.#get().resetContextsList({ q: this.#get().contextsQuery, sort: this.#get().contextsSort });
+    mutate((key) => typeof key === 'string' && key.startsWith('useFetchContexts'));
   };
 
   loadMoreContexts = (): void => {
