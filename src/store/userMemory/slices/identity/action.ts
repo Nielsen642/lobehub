@@ -8,6 +8,8 @@ import { produce } from 'immer';
 import { type SWRResponse } from 'swr';
 import useSWR from 'swr';
 
+import { mutate } from '@/libs/swr';
+
 import { type AddIdentityEntryResult } from '@/database/models/userMemory';
 import { memoryCRUDService, userMemoryService } from '@/services/userMemory';
 import { type StoreSetter } from '@/store/types';
@@ -49,6 +51,7 @@ export class IdentityActionImpl {
       sort: this.#get().identitiesSort,
       types: this.#get().identitiesTypes,
     });
+    await mutate((key) => typeof key === 'string' && key.startsWith('useFetchIdentities'));
     return result;
   };
 
@@ -61,6 +64,8 @@ export class IdentityActionImpl {
       sort: this.#get().identitiesSort,
       types: this.#get().identitiesTypes,
     });
+    await mutate((key) => typeof key === 'string' && key.startsWith('useFetchIdentities'));
+    await mutate(`memoryDetail-identity-${id}`, undefined, { revalidate: false });
   };
 
   loadMoreIdentities = (): void => {
@@ -101,6 +106,8 @@ export class IdentityActionImpl {
       sort: this.#get().identitiesSort,
       types: this.#get().identitiesTypes,
     });
+    await mutate((key) => typeof key === 'string' && key.startsWith('useFetchIdentities'));
+    await mutate(`memoryDetail-identity-${id}`);
     return result;
   };
 
