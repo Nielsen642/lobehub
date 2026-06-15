@@ -141,15 +141,18 @@ describe('executeToolCall', () => {
   });
 
   it('should dispatch grepContent', async () => {
-    await writeFile(path.join(tmpDir, 'grep.txt'), 'findme here');
+    const pattern = `findme-${process.pid}`;
+    await writeFile(path.join(tmpDir, 'grep.txt'), `${pattern} here`);
 
     const result = await executeToolCall(
       'grepContent',
-      JSON.stringify({ directory: tmpDir, pattern: 'findme' }),
+      // Use the manifest-facing `scope` field. `directory` is a runtime-only
+      // normalized shape and would hide scope->cwd forwarding regressions.
+      JSON.stringify({ pattern, scope: tmpDir }),
     );
 
     expect(result.success).toBe(true);
-    expect(result.state).toBeDefined();
+    expect((result.state as { totalMatches: number }).totalMatches).toBe(1);
   });
 
   it('should dispatch searchFiles', async () => {
