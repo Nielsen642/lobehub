@@ -194,6 +194,20 @@ export class BaseActionImpl {
 
     // Clear editing state
     this.#get().clearEditingMemory();
+
+    // Invalidate SWR cache
+    const listPrefixMap: Record<LayersEnum, string> = {
+      [LayersEnum.Activity]: 'useFetchActivities',
+      [LayersEnum.Context]: 'useFetchContexts',
+      [LayersEnum.Experience]: 'useFetchExperiences',
+      [LayersEnum.Identity]: 'useFetchIdentities',
+      [LayersEnum.Preference]: 'useFetchPreferences',
+    };
+    const listPrefix = listPrefixMap[layer];
+    if (listPrefix) {
+      await mutate((key) => typeof key === 'string' && key.startsWith(listPrefix));
+    }
+    await mutate(`memoryDetail-${layer}-${id}`);
   };
 
   useFetchMemoryDetail = (id: string | null, layer: LayersEnum): SWRResponse<any> => {
