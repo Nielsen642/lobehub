@@ -1526,6 +1526,8 @@ export class AiAgentService {
             cwd: deviceCwd,
           });
 
+          // Persist the actual dispatch device so interruptTask can route stop
+          // requests back to this lh connect daemon via cancelAgentRun.
           await this.topicModel.updateMetadata(topicId, {
             runningOperation: {
               ...runningOperation,
@@ -3776,34 +3778,54 @@ export class AiAgentService {
         | { deviceId?: string; heteroType?: string; operationId?: string }
         | undefined;
 
-      if (runningOp?.deviceId && runningOp.heteroType) {
+      if (
+        runningOp?.deviceId &&
+        runningOp.heteroType &&
+        isRemoteHeterogeneousType(runningOp.heteroType)
+      ) {
+        const taskId = runningOp.operationId ?? resolvedOperationId;
+        log(
+          'interruptTask: cancelling remote hetero process heteroType=%s deviceId=%s taskId=%s',
+          runningOp.heteroType,
+          runningOp.deviceId,
+          taskId,
+        );
+        await deviceGateway
+          .executeToolCall(
+            { deviceId: runningOp.deviceId, userId: this.userId },
+            {
+              apiName: 'cancelHeteroTask',
+              arguments: JSON.stringify({ signal: 'SIGINT', taskId }),
+              identifier: 'cancelHeteroTask',
+            },
+            5_000,
+          )
+          .catch((err) => log('interruptTask: cancelHeteroTask dispatch failed: %O', err));
+      }
+
+      if (
+        runningOp?.deviceId &&
+        runningOp.heteroType &&
+        isLocalHeterogeneousType(runningOp.heteroType)
+      ) {
         const targetOperationId = runningOp.operationId ?? resolvedOperationId;
-        const toolCall = isLocalHeterogeneousType(runningOp.heteroType)
-          ? {
+        log(
+          'interruptTask: cancelling remote agent run heteroType=%s deviceId=%s operationId=%s',
+          runningOp.heteroType,
+          runningOp.deviceId,
+          targetOperationId,
+        );
+        await deviceGateway
+          .executeToolCall(
+            { deviceId: runningOp.deviceId, userId: this.userId },
+            {
               apiName: 'cancelAgentRun',
               arguments: JSON.stringify({ operationId: targetOperationId, signal: 'SIGINT' }),
               identifier: 'cancelAgentRun',
-            }
-          : isRemoteHeterogeneousType(runningOp.heteroType)
-            ? {
-                apiName: 'cancelHeteroTask',
-                arguments: JSON.stringify({ signal: 'SIGINT', taskId: targetOperationId }),
-                identifier: 'cancelHeteroTask',
-              }
-            : undefined;
-
-        if (toolCall) {
-          log(
-            'interruptTask: cancelling remote hetero process heteroType=%s deviceId=%s operationId=%s tool=%s',
-            runningOp.heteroType,
-            runningOp.deviceId,
-            targetOperationId,
-            toolCall.apiName,
-          );
-          await deviceGateway
-            .executeToolCall({ deviceId: runningOp.deviceId, userId: this.userId }, toolCall, 5_000)
-            .catch((err) => log('interruptTask: %s dispatch failed: %O', toolCall.apiName, err));
-        }
+            },
+            5_000,
+          )
+          .catch((err) => log('interruptTask: cancelAgentRun dispatch failed: %O', err));
       }
     }
 
