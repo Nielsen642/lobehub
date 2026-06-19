@@ -40,6 +40,7 @@ vi.mock('better-auth/minimal', () => ({
 
 vi.mock('better-auth/plugins', () => ({
   admin: vi.fn(() => ({ id: 'admin' })),
+  createAuthEndpoint: vi.fn(() => vi.fn()),
   emailOTP: vi.fn(() => ({ id: 'email-otp' })),
   genericOAuth: vi.fn(() => ({ id: 'generic-oauth' })),
   magicLink: vi.fn(() => ({ id: 'magic-link' })),
@@ -94,11 +95,11 @@ vi.mock('@/libs/better-auth/utils/server', () => ({
   parseSSOProviders: vi.fn(() => []),
 }));
 
-vi.mock('@/server/services/email', () => ({
+vi.mock('~server/services/email', () => ({
   EmailService: vi.fn(),
 }));
 
-vi.mock('@/server/services/user', () => ({
+vi.mock('~server/services/user', () => ({
   UserService: vi.fn(),
 }));
 

@@ -1,8 +1,7 @@
-import lobeOpenApi from '@lobechat/openapi';
+import { fetchBackendRuntime } from '@/server/backend-proxy/client';
 
-const handler = (request: Request) => lobeOpenApi.fetch(request);
+const handler = (req: Request) => fetchBackendRuntime(req);
 
-// Export all required HTTP method handlers
 export const GET = handler;
 export const POST = handler;
 export const PUT = handler;

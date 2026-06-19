@@ -77,6 +77,56 @@ for the complete setup process,
 including software installation, project configuration,
 Docker service startup, and database migrations.
 
+### Backend Runtime & Dev Topologies
+
+The backend lives entirely in the `apps/server` package as a Hono app.
+Next.js is a thin shell: every `src/app/(backend)/**/route.ts` is a
+uniform forwarder (`fetchBackendRuntime`) — in dev it proxies to the
+standalone Hono server, in production it loads the vite-built
+`apps/server/dist` in-process. The backend dependency graph never
+passes through `next build`, and a guard test
+(`src/app/(backend)/route-shell.guard.test.ts`) keeps route files
+logic-free.
+
+Two dev topologies:
+
+| Mode          | Command                 | Processes                                              |
+| ------------- | ----------------------- | ------------------------------------------------------ |
+| **Classic**   | `bun run dev`           | Hono (`:3011`) + Next shell (`:3010`) + Vite (`:9876`) |
+| **Hono-Lite** | `bun run dev:hono-lite` | Hono (`:3011`) + Vite (`:9876`), no Next               |
+
+In day-to-day work, Hono-Lite is enough: the SPA, the full API surface,
+and `bun run dev:login` (a dev-only Better Auth endpoint that issues a
+real session cookie) all work without Next. You only need the classic
+mode when touching what still renders inside Next — the SSR auth pages
+under `src/app/[variants]/(auth)/` (signin / OAuth consent UI), the SPA
+HTML template service, or Next middleware behavior.
+
+Typical Hono-Lite flow:
+
+```bash
+bun run dev:docker      # Docker services (Postgres, Redis, RustFS, SearXNG)
+bun run dev:hono-lite   # Hono + Vite, no Next
+bun run dev:login       # open the local dev-login URL in your browser
+open http://localhost:9876
+```
+
+The server package is also self-contained:
+
+```bash
+pnpm --filter @lobechat/server dev     # standalone Hono dev server (loads repo-root .env)
+pnpm --filter @lobechat/server build   # vite SSR build -> apps/server/dist
+pnpm --filter @lobechat/server start   # node dist/standalone.js (env from shell/platform)
+```
+
+Imports use the `~server/*` alias for `apps/server/src/*`;
+`@/server/*` refers only to the Next SSR helpers remaining in
+`src/server/`. The root `build` script runs `build:hono` first so the
+dist always pairs with the Next build.
+
+See [`apps/server/README.md`](https://github.com/lobehub/lobehub/blob/canary/apps/server/README.md)
+for the routes served, port overrides, known gaps, and troubleshooting.
+
 ## Code Style and Contribution Guide
 
 In the LobeHub project, we place great emphasis on the quality and consistency of the code. For this reason, we have established a series of code style standards and contribution processes to ensure that every developer can smoothly participate in the project. Here are the code style and contribution guidelines you need to follow as a developer.

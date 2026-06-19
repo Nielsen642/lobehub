@@ -1,16 +1,5 @@
-import { type MicrosoftSpeechPayload } from '@lobehub/tts';
-import { MicrosoftSpeechTTS } from '@lobehub/tts';
+import { fetchBackendRuntime } from '@/server/backend-proxy/client';
 
-import { createSpeechResponse } from '@/server/utils/createSpeechResponse';
+const handler = (req: Request) => fetchBackendRuntime(req);
 
-export const POST = async (req: Request) => {
-  const payload = (await req.json()) as MicrosoftSpeechPayload;
-
-  return createSpeechResponse(() => MicrosoftSpeechTTS.createRequest({ payload }), {
-    logTag: 'webapi/tts/microsoft',
-    messages: {
-      failure: 'Failed to synthesize speech',
-      invalid: 'Unexpected payload from Microsoft speech API',
-    },
-  });
-};
+export const POST = handler;

@@ -1,16 +1,5 @@
-import { type EdgeSpeechPayload } from '@lobehub/tts';
-import { EdgeSpeechTTS } from '@lobehub/tts';
+import { fetchBackendRuntime } from '@/server/backend-proxy/client';
 
-import { createSpeechResponse } from '@/server/utils/createSpeechResponse';
+const handler = (req: Request) => fetchBackendRuntime(req);
 
-export const POST = async (req: Request) => {
-  const payload = (await req.json()) as EdgeSpeechPayload;
-
-  return createSpeechResponse(() => EdgeSpeechTTS.createRequest({ payload }), {
-    logTag: 'webapi/tts/edge',
-    messages: {
-      failure: 'Failed to synthesize speech',
-      invalid: 'Unexpected payload from Edge speech API',
-    },
-  });
-};
+export const POST = handler;

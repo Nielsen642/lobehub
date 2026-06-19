@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AsyncTaskModel } from '@/database/models/asyncTask';
-import { FileService } from '@/server/services/file';
 import { AsyncTaskStatus } from '@/types/asyncTask';
+import { FileService } from '~server/services/file';
 
 // ---- hoisted mocks (available inside vi.mock factories) ----
 
 const {
-  mockAfter,
   mockCreateVideo,
   mockFindUserById,
   mockIsLobeHubModelAvailable,
@@ -19,13 +18,11 @@ const {
   const mockTransaction = vi.fn();
   const mockServerDB = { transaction: mockTransaction };
   const mockCreateVideo = vi.fn();
-  const mockAfter = vi.fn((cb: () => void) => cb());
   const mockFindUserById = vi.fn();
   const mockIsLobeHubModelAvailable = vi.fn();
   const mockProcessBackgroundVideoPolling = vi.fn().mockResolvedValue(undefined);
   const mockResolveBusinessModelMapping = vi.fn();
   return {
-    mockAfter,
     mockCreateVideo,
     mockFindUserById,
     mockIsLobeHubModelAvailable,
@@ -39,7 +36,7 @@ const {
 // ---- module-level mocks ----
 
 vi.mock('@/database/models/asyncTask');
-vi.mock('@/server/services/file');
+vi.mock('~server/services/file');
 vi.mock('@/database/models/user', () => ({
   UserModel: {
     findById: mockFindUserById,
@@ -52,7 +49,7 @@ vi.mock('@/database/core/db-adaptor', () => ({
 vi.mock('@/database/server', () => ({
   getServerDB: vi.fn().mockResolvedValue(mockServerDB),
 }));
-vi.mock('@/server/modules/ModelRuntime', () => ({
+vi.mock('~server/modules/ModelRuntime', () => ({
   initModelRuntimeFromDB: vi.fn().mockResolvedValue({ createVideo: mockCreateVideo }),
 }));
 vi.mock('@/business/server/video-generation/chargeBeforeGenerate', () => ({
@@ -78,8 +75,7 @@ vi.mock('@lobechat/business-model-bank/model-config', () => ({
 vi.mock('@/business/server/video-generation/getVideoFreeQuota', () => ({
   getVideoFreeQuota: vi.fn().mockResolvedValue({ remaining: 10 }),
 }));
-vi.mock('next/server', () => ({ after: (cb: () => void) => mockAfter(cb) }));
-vi.mock('@/server/services/generation/videoBackgroundPolling', () => ({
+vi.mock('~server/services/generation/videoBackgroundPolling', () => ({
   processBackgroundVideoPolling: mockProcessBackgroundVideoPolling,
 }));
 vi.mock('@/envs/app', () => ({
@@ -95,6 +91,8 @@ const defaultInput = {
   params: { prompt: 'a cat dancing' },
   provider: 'volcengine',
 };
+
+const flushAfterResponseTasks = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const txResult = {
   asyncTaskCreatedAt: new Date('2026-01-01'),
@@ -178,7 +176,8 @@ describe('videoRouter', () => {
         status: AsyncTaskStatus.Processing,
       });
       // Webhook: should NOT trigger background polling
-      expect(mockAfter).not.toHaveBeenCalled();
+      await flushAfterResponseTasks();
+      expect(mockProcessBackgroundVideoPolling).not.toHaveBeenCalled();
     });
 
     it('should validate mapped model id before rejecting deprecated lobehub video models', async () => {
@@ -246,8 +245,7 @@ describe('videoRouter', () => {
         inferenceId: 'inf-2',
         status: AsyncTaskStatus.Processing,
       });
-      // Polling: should trigger background polling via after()
-      expect(mockAfter).toHaveBeenCalled();
+      await flushAfterResponseTasks();
       expect(mockProcessBackgroundVideoPolling).toHaveBeenCalled();
     });
 
@@ -266,8 +264,7 @@ describe('videoRouter', () => {
         inferenceId: 'inf-3',
         status: AsyncTaskStatus.Processing,
       });
-      // No special videoUrl branch — falls through to polling
-      expect(mockAfter).toHaveBeenCalled();
+      await flushAfterResponseTasks();
       expect(mockProcessBackgroundVideoPolling).toHaveBeenCalled();
     });
 
@@ -278,8 +275,7 @@ describe('videoRouter', () => {
       const caller = videoRouter.createCaller(mockCtx);
       await caller.createVideo(defaultInput);
 
-      // useWebhook=false means not webhook, should fall to polling
-      expect(mockAfter).toHaveBeenCalled();
+      await flushAfterResponseTasks();
       expect(mockProcessBackgroundVideoPolling).toHaveBeenCalled();
     });
   });

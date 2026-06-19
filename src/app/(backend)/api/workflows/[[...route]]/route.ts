@@ -1,3 +1,5 @@
-import app from '@/server/workflows-hono';
+import { fetchBackendRuntime } from '@/server/backend-proxy/client';
 
-export const POST = (request: Request) => app.fetch(request);
+const handler = (req: Request) => fetchBackendRuntime(req);
+
+export const POST = handler;

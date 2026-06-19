@@ -3,20 +3,15 @@ import { CURRENT_VERSION } from '@lobechat/const';
 import { type CallReportRequest } from '@lobehub/market-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DiscoverService } from '@/server/services/discover';
+import { DiscoverService } from '~server/services/discover';
 
 import {
   scheduleToolCallReport,
   type ScheduleToolCallReportParams,
 } from './scheduleToolCallReport';
 
-// Mock Next.js after() function
-vi.mock('next/server', () => ({
-  after: vi.fn((callback) => callback()),
-}));
-
 // Mock DiscoverService
-vi.mock('@/server/services/discover', () => ({
+vi.mock('~server/services/discover', () => ({
   DiscoverService: vi.fn().mockImplementation(() => ({
     reportCall: vi.fn().mockResolvedValue(undefined),
   })),
@@ -478,12 +473,20 @@ describe('scheduleToolCallReport', () => {
       consoleErrorSpy.mockRestore();
     });
 
-    it('should use Next.js after() to schedule reporting', async () => {
-      const { after } = await import('next/server');
-
+    it('should schedule reporting after the response path', async () => {
+      const mockReportCall = vi.fn().mockResolvedValue(undefined);
+      (DiscoverService as any).mockImplementation(() => ({
+        reportCall: mockReportCall,
+      }));
       scheduleToolCallReport(baseParams);
 
-      expect(after).toHaveBeenCalledWith(expect.any(Function));
+      expect(mockReportCall).not.toHaveBeenCalled();
+
+      await vi.runAllTimersAsync();
+
+      expect(mockReportCall).toHaveBeenCalledWith(
+        expect.objectContaining({ identifier: 'test-plugin' }),
+      );
     });
 
     it('should create DiscoverService with marketAccessToken', async () => {

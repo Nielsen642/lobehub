@@ -11,19 +11,11 @@ import { MessageModel } from '@/database/models/message';
 import { SessionModel } from '@/database/models/session';
 import { UserModel } from '@/database/models/user';
 import { serverDB } from '@/database/server';
-import { KeyVaultsGateKeeper } from '@/server/modules/KeyVaultsEncrypt';
+import { KeyVaultsGateKeeper } from '~server/modules/KeyVaultsEncrypt';
 
 import { userRouter } from '../user';
 
-const mockAfterTasks = vi.hoisted((): Promise<void>[] => []);
-
 // Mock modules
-vi.mock('next/server', () => ({
-  after: (callback: () => Promise<void> | void) => {
-    mockAfterTasks.push(Promise.resolve(callback()));
-  },
-}));
-
 vi.mock('@/business/server/user', () => ({
   getReferralStatus: vi.fn(),
   getSubscriptionPlan: vi.fn(),
@@ -37,9 +29,9 @@ vi.mock('@/database/server', () => ({
 vi.mock('@/database/models/message');
 vi.mock('@/database/models/session');
 vi.mock('@/database/models/user');
-vi.mock('@/server/modules/KeyVaultsEncrypt');
-vi.mock('@/server/modules/S3');
-vi.mock('@/server/services/user');
+vi.mock('~server/modules/KeyVaultsEncrypt');
+vi.mock('~server/modules/S3');
+vi.mock('~server/services/user');
 
 describe('userRouter', () => {
   const mockUserId = 'test-user-id';
@@ -47,12 +39,14 @@ describe('userRouter', () => {
     userId: mockUserId,
   };
 
+  // scheduleAfterResponse falls back to setTimeout(0) outside the Next runtime;
+  // drain the timer queue and let the awaited task chain settle.
   const flushAfterTasks = async () => {
-    await Promise.all(mockAfterTasks.splice(0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
   };
 
   beforeEach(() => {
-    mockAfterTasks.length = 0;
     vi.clearAllMocks();
     vi.mocked(getReferralStatus).mockResolvedValue(undefined);
     vi.mocked(getSubscriptionPlan).mockResolvedValue(Plans.Free);

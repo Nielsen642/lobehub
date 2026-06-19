@@ -1,6 +1,6 @@
-import app from '@/server/agent-hono';
+import { fetchBackendRuntime } from '@/server/backend-proxy/client';
 
-const handler = (request: Request) => app.fetch(request);
+const handler = (req: Request) => fetchBackendRuntime(req);
 
 export const GET = handler;
 export const POST = handler;

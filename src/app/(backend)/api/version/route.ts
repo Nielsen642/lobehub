@@ -1,13 +1,7 @@
-import { NextResponse } from 'next/server';
+import { fetchBackendRuntime } from '@/server/backend-proxy/client';
 
-import pkg from '../../../../../package.json';
+const handler = (req: Request) => fetchBackendRuntime(req);
 
-export interface VersionResponseData {
-  version: string;
-}
+export const GET = handler;
 
-export async function GET() {
-  return NextResponse.json({
-    version: pkg.version,
-  } satisfies VersionResponseData);
-}
+export type { VersionResponseData } from '~server/api-runtime/version';
