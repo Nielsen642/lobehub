@@ -83,8 +83,8 @@ const DatasetCreateContent: FC<DatasetCreateContentProps> = ({
         name: result.name,
         preset: selectedPreset,
       });
-    } catch (error: any) {
-      message.error(error?.message || t('dataset.create.error'));
+    } catch (error) {
+      message.error((error as Error)?.message || t('dataset.create.error'));
     } finally {
       onLoadingChange?.(false);
     }
