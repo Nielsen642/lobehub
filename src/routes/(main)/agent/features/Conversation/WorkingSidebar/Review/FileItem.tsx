@@ -178,10 +178,11 @@ export const FileItemHeader = memo<FileItemHeaderProps>(
                   }),
                 );
               }
-            } catch (error: any) {
+            } catch (error) {
+              const errorMessage = error instanceof Error ? error.message : String(error);
               message.error(
                 t('workingPanel.review.revert.failed', {
-                  error: error?.message || String(error),
+                  error: errorMessage,
                 }),
               );
             }

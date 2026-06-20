@@ -152,7 +152,7 @@ const ForkAndChat = memo<{ mobile?: boolean }>(({ mobile }) => {
 
       // Step 6: Navigate to chat
       navigate(SESSION_CHAT_URL(result!.agentId, mobile));
-    } catch (error: any) {
+    } catch (error) {
       console.error('Fork failed:', error);
       message.error(t('fork.failed'));
     } finally {
