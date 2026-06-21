@@ -2,6 +2,8 @@ import { HtmlPreview } from '@lobehub/ui';
 import type { CSSProperties } from 'react';
 import { memo } from 'react';
 
+import { injectDialogInterceptor } from './dialogInterceptor';
+
 const hideHtmlPreviewActions = () => null;
 
 interface InlineHtmlPreviewProps {
@@ -29,7 +31,7 @@ const InlineHtmlPreview = memo<InlineHtmlPreviewProps>(
         iframe: { height: '100%' },
       }}
     >
-      {content}
+      {injectDialogInterceptor(content)}
     </HtmlPreview>
   ),
 );

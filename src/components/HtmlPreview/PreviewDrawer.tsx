@@ -9,6 +9,8 @@ import { useTranslation } from 'react-i18next';
 
 import { isDesktop } from '@/const/version';
 
+import { injectDialogInterceptor } from './dialogInterceptor';
+
 const styles = createStaticStyles(({ css }) => ({
   container: css`
     height: 100%;
@@ -110,7 +112,7 @@ const HtmlPreviewDrawer = memo<HtmlPreviewDrawerProps>(({ content, open, onClose
             title={t('HtmlPreview.iframeTitle')}
             variant={'borderless'}
           >
-            {content}
+            {injectDialogInterceptor(content)}
           </HtmlPreview>
         </Block>
       ) : (
