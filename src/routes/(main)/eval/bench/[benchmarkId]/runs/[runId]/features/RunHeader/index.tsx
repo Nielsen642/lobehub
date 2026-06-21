@@ -164,8 +164,9 @@ const RunHeader = memo<RunHeaderProps>(({ run, benchmarkId, hideStart }) => {
         try {
           setStarting(true);
           await startRun(run.id, run.status !== 'idle');
-        } catch (error: any) {
-          message.error(error?.message || 'Failed to start run');
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : 'Failed to start run';
+          message.error(errorMessage);
         } finally {
           setStarting(false);
         }
