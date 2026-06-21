@@ -72,8 +72,8 @@ describe('executeToolCall', () => {
 
     expect(result.success).toBe(true);
     expect(result.content).toContain('dispatched');
-    const state = result.state as { output?: string; stdout?: string };
-    expect(state.stdout ?? state.output).toContain('dispatched');
+    const state = result.state as { output?: string };
+    expect(state.output).toContain('dispatched');
   });
 
   it('should dispatch listFiles', async () => {
@@ -141,15 +141,18 @@ describe('executeToolCall', () => {
   });
 
   it('should dispatch grepContent', async () => {
-    await writeFile(path.join(tmpDir, 'grep.txt'), 'findme here');
+    const pattern = `findme-${process.pid}`;
+    await writeFile(path.join(tmpDir, 'grep.txt'), `${pattern} here`);
 
     const result = await executeToolCall(
       'grepContent',
-      JSON.stringify({ cwd: tmpDir, pattern: 'findme' }),
+      // Use the manifest-facing `scope` field. `directory` is a runtime-only
+      // normalized shape and would hide scope->cwd forwarding regressions.
+      JSON.stringify({ pattern, scope: tmpDir }),
     );
 
     expect(result.success).toBe(true);
-    expect(result.state).toBeDefined();
+    expect((result.state as { totalMatches: number }).totalMatches).toBe(1);
   });
 
   it('should dispatch searchFiles', async () => {
@@ -178,7 +181,7 @@ describe('executeToolCall', () => {
   it('should forward the gateway timeout to getCommandOutput polling', async () => {
     const spy = vi
       .spyOn(ShellProcessManager.prototype, 'getOutput')
-      .mockResolvedValue({ exit_code: 0, output: '', stderr: '', stdout: '', success: true });
+      .mockResolvedValue({ exit_code: 0, output: '', success: true });
 
     // 3rd arg is the gateway per-call timeout; executeToolCall injects it into args
     await executeToolCall('getCommandOutput', JSON.stringify({ shell_id: 'sid' }), 5000);
