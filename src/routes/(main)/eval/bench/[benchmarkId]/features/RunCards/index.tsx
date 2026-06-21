@@ -19,7 +19,7 @@ interface RunCardsProps {
 const RunCards = memo<RunCardsProps>(({ datasetId, onCreateRun, benchmarkId }) => {
   const { t } = useTranslation('eval');
   const useFetchDatasetRuns = useEvalStore((s) => s.useFetchDatasetRuns);
-  const runList = useEvalStore(runSelectors.datasetRunList(datasetId!));
+  const runList = useEvalStore(runSelectors.datasetRunList(datasetId || ''));
   useFetchDatasetRuns(datasetId);
 
   return (
