@@ -3,11 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiAgentService } from '../index';
 
 const {
+  mockDispatchAgentRun,
+  mockGetAgentConfig,
   mockMessageCreate,
   mockResolveAttachmentsByFileIds,
   mockSpawnHeteroSandbox,
   mockIngestAttachment,
 } = vi.hoisted(() => ({
+  mockDispatchAgentRun: vi.fn().mockResolvedValue({ success: true }),
+  mockGetAgentConfig: vi.fn(),
   mockIngestAttachment: vi.fn(),
   mockMessageCreate: vi.fn(),
   mockResolveAttachmentsByFileIds: vi.fn(),
@@ -70,7 +74,7 @@ vi.mock('@/database/models/agent', () => ({
 
 vi.mock('@/server/services/agent', () => ({
   AgentService: vi.fn().mockImplementation(() => ({
-    getAgentConfig: vi.fn().mockResolvedValue(heteroAgentConfig),
+    getAgentConfig: mockGetAgentConfig,
   })),
 }));
 
@@ -94,6 +98,12 @@ vi.mock('@/database/models/thread', () => ({
     create: vi.fn(),
     findById: vi.fn(),
     update: vi.fn(),
+  })),
+}));
+
+vi.mock('@/database/models/device', () => ({
+  DeviceModel: vi.fn().mockImplementation(() => ({
+    findByDeviceId: vi.fn().mockResolvedValue({ defaultCwd: '/repo', deviceId: 'device-1' }),
   })),
 }));
 
@@ -150,6 +160,7 @@ vi.mock('@/server/modules/Mecha', () => ({
 
 vi.mock('@/server/services/deviceGateway', () => ({
   deviceGateway: {
+    dispatchAgentRun: mockDispatchAgentRun,
     isConfigured: false,
     queryDeviceList: vi.fn().mockResolvedValue([]),
   },
@@ -166,8 +177,10 @@ describe('AiAgentService.execAgent - hetero early-exit file attachments', () => 
     topicMock.findById.mockResolvedValue(undefined);
     topicMock.updateMetadata.mockResolvedValue(undefined);
     mockMessageCreate.mockResolvedValue({ id: 'msg-1' });
+    mockGetAgentConfig.mockResolvedValue(heteroAgentConfig);
     mockResolveAttachmentsByFileIds.mockResolvedValue({ ...emptyResolvedAttachments });
     mockSpawnHeteroSandbox.mockResolvedValue(undefined);
+    mockDispatchAgentRun.mockResolvedValue({ success: true });
     mockIngestAttachment.mockReset();
 
     service = new AiAgentService(mockDb, userId);
@@ -242,6 +255,61 @@ describe('AiAgentService.execAgent - hetero early-exit file attachments', () => 
 
     const userCall = findUserMessageCreate();
     expect(userCall![0].files).toBeUndefined();
+  });
+
+  describe('device dispatch metadata', () => {
+    it('should not store device routing fields for sandbox local hetero runs', async () => {
+      await service.execAgent({
+        agentId: 'agent-1',
+        prompt: 'Run in sandbox',
+      });
+
+      expect(mockSpawnHeteroSandbox).toHaveBeenCalled();
+      expect(mockDispatchAgentRun).not.toHaveBeenCalled();
+      expect(topicMock.updateMetadata).toHaveBeenCalledWith(
+        'topic-1',
+        expect.objectContaining({
+          runningOperation: expect.not.objectContaining({
+            deviceId: expect.anything(),
+            heteroType: expect.anything(),
+          }),
+        }),
+      );
+    });
+
+    it('should store deviceId and heteroType before dispatching local hetero to a device', async () => {
+      mockGetAgentConfig.mockResolvedValueOnce({
+        ...heteroAgentConfig,
+        agencyConfig: {
+          boundDeviceId: 'device-1',
+          executionTarget: 'device',
+          heterogeneousProvider: { type: 'codex' },
+        },
+        model: 'codex',
+      });
+      service = new AiAgentService(mockDb, userId);
+
+      await service.execAgent({
+        agentId: 'agent-1',
+        prompt: 'Run on my device',
+      });
+
+      expect(mockDispatchAgentRun).toHaveBeenCalledWith(
+        expect.objectContaining({
+          agentType: 'codex',
+          deviceId: 'device-1',
+        }),
+      );
+      expect(topicMock.updateMetadata).toHaveBeenLastCalledWith(
+        'topic-1',
+        expect.objectContaining({
+          runningOperation: expect.objectContaining({
+            deviceId: 'device-1',
+            heteroType: 'codex',
+          }),
+        }),
+      );
+    });
   });
 
   describe('image delivery to the dispatched CLI', () => {

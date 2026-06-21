@@ -24,7 +24,10 @@ import type {
 } from '@lobechat/context-engine';
 import { SkillEngine } from '@lobechat/context-engine';
 import type { LobeChatDatabase } from '@lobechat/database';
-import { isRemoteHeterogeneousType } from '@lobechat/heterogeneous-agents';
+import {
+  isLocalHeterogeneousType,
+  isRemoteHeterogeneousType,
+} from '@lobechat/heterogeneous-agents';
 import { buildTaskManagerDefaultsPrompt } from '@lobechat/prompts';
 import type {
   ChatAudioItem,
@@ -1344,21 +1347,22 @@ export class AiAgentService {
       const remoteDeviceId =
         requestedDeviceId || agentConfig.agencyConfig?.boundDeviceId || undefined;
 
+      const runningOperation = {
+        assistantMessageId: assistantMessageRecord.id,
+        completionWebhook: hooks?.find((h) => h.type === 'onComplete')?.webhook,
+        operationId,
+        scope: appContext?.scope ?? undefined,
+        threadId: appContext?.threadId ?? undefined,
+      };
+
       // Seed topic.metadata.runningOperation so heteroIngest can validate the operation.
       // completionWebhook is stored so heteroFinish can call back to the IM bot-callback
       // endpoint even though the hetero path bypasses the normal hook registration flow.
       await this.topicModel.updateMetadata(topicId, {
-        runningOperation: {
-          assistantMessageId: assistantMessageRecord.id,
-          completionWebhook: hooks?.find((h) => h.type === 'onComplete')?.webhook,
-          // Store deviceId + heteroType so interruptTask can cancel remote processes
-          ...(isRemoteHetero && remoteDeviceId
-            ? { deviceId: remoteDeviceId, heteroType }
-            : undefined),
-          operationId,
-          scope: appContext?.scope ?? undefined,
-          threadId: appContext?.threadId ?? undefined,
-        },
+        runningOperation:
+          isRemoteHetero && remoteDeviceId
+            ? { ...runningOperation, deviceId: remoteDeviceId, heteroType }
+            : runningOperation,
       });
 
       // Remote hetero agents (openclaw / hermes) dispatch to the device identified
@@ -1590,6 +1594,16 @@ export class AiAgentService {
             agentSystemContext: agentConfig.agencyConfig?.heterogeneousProvider?.systemContext,
             conversationHistory,
             cwd: deviceCwd,
+          });
+
+          // Persist the actual dispatch device so interruptTask can route stop
+          // requests back to this lh connect daemon via cancelAgentRun.
+          await this.topicModel.updateMetadata(topicId, {
+            runningOperation: {
+              ...runningOperation,
+              deviceId: dispatchDeviceId,
+              heteroType,
+            },
           });
 
           const result = await deviceGateway.dispatchAgentRun({
@@ -3850,7 +3864,7 @@ export class AiAgentService {
       throw new Error('Operation ID not found');
     }
 
-    // 2. Cancel remote hetero process (openclaw / hermes) if applicable.
+    // 2. Cancel remote hetero process if applicable.
     // Check topic.metadata.runningOperation for device + heteroType info seeded by execAgent.
     // This runs regardless of whether interruptOperation succeeds — the remote process
     // is independent of the local operation registry.
@@ -3888,6 +3902,31 @@ export class AiAgentService {
             5_000,
           )
           .catch((err) => log('interruptTask: cancelHeteroTask dispatch failed: %O', err));
+      }
+
+      if (
+        runningOp?.deviceId &&
+        runningOp.heteroType &&
+        isLocalHeterogeneousType(runningOp.heteroType)
+      ) {
+        const targetOperationId = runningOp.operationId ?? resolvedOperationId;
+        log(
+          'interruptTask: cancelling remote agent run heteroType=%s deviceId=%s operationId=%s',
+          runningOp.heteroType,
+          runningOp.deviceId,
+          targetOperationId,
+        );
+        await deviceGateway
+          .executeToolCall(
+            { deviceId: runningOp.deviceId, userId: this.userId },
+            {
+              apiName: 'cancelAgentRun',
+              arguments: JSON.stringify({ operationId: targetOperationId, signal: 'SIGINT' }),
+              identifier: 'cancelAgentRun',
+            },
+            5_000,
+          )
+          .catch((err) => log('interruptTask: cancelAgentRun dispatch failed: %O', err));
       }
     }
 
