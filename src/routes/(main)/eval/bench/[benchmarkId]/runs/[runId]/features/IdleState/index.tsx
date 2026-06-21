@@ -118,8 +118,8 @@ const IdleState = memo<IdleStateProps>(({ run }) => {
         try {
           setStarting(true);
           await startRun(run.id, run.status !== 'idle');
-        } catch (error: any) {
-          message.error(error?.message || 'Failed to start run');
+        } catch (error) {
+          message.error((error as Error)?.message || 'Failed to start run');
         } finally {
           setStarting(false);
         }

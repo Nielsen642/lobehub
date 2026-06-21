@@ -156,8 +156,8 @@ const RunCard = memo<RunCardProps>(({ benchmarkId, run, onRefresh, onEdit }) => 
         try {
           await startRun(run.id, run.status !== 'idle');
           await onRefresh?.();
-        } catch (error: any) {
-          message.error(error?.message || 'Failed to start run');
+        } catch (error) {
+          message.error((error as Error)?.message || 'Failed to start run');
         }
       },
       title: t('run.actions.start'),
