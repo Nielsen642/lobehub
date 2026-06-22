@@ -1862,7 +1862,7 @@ When I am ___, I need ___
   'workspace.members.title': 'Members',
   'workspace.name.placeholder': 'Workspace name',
   'workspace.name.title': 'Name',
-  'workspace.newWorkspace': 'New workspace',
+  'workspace.newWorkspace': 'New Workspace',
   'workspace.personalTag': 'Personal',
   'workspace.switchWorkspace': 'Switch workspace',
   'workspace.upgradeModal.alreadyUpgraded': 'Already upgraded',
