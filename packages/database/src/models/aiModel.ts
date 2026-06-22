@@ -131,6 +131,7 @@ export class AiModelModel {
         id: aiModels.id,
         parameters: aiModels.parameters,
         providerId: aiModels.providerId,
+        pricing: aiModels.pricing,
         releasedAt: aiModels.releasedAt,
         settings: aiModels.settings,
         sort: aiModels.sort,
@@ -213,14 +214,32 @@ export class AiModelModel {
       type: normalizeAiModelType(model.type),
       updatedAt: new Date(),
       userId: this.userId,
+      abilities: model.abilities ?? null,
+      parameters: model.parameters ?? null,
     }));
 
     return this.db
       .insert(aiModels)
       .values(records)
-      .onConflictDoNothing({
+      .onConflictDoUpdate({
+        set: {
+          // User-editable fields: keep existing DB value; only fill when NULL
+          abilities: sql`COALESCE(ai_models.abilities, excluded.abilities)`,
+          contextWindowTokens: sql`COALESCE(ai_models.context_window_tokens, excluded.context_window_tokens)`,
+          displayName: sql`COALESCE(ai_models.display_name, excluded.display_name)`,
+          parameters: sql`COALESCE(ai_models.parameters, excluded.parameters)`,
+          type: sql`COALESCE(ai_models.type, excluded.type)`,
+          // Provider-sourced fields: always prefer incoming value
+          description: sql`COALESCE(excluded.description, ai_models.description)`,
+          pricing: sql`COALESCE(excluded.pricing, ai_models.pricing)`,
+          releasedAt: sql`COALESCE(excluded.released_at, ai_models.released_at)`,
+          // source marks model origin (remote/custom/builtin); once set, never overwrite
+          source: sql`COALESCE(ai_models.source, excluded.source)`,
+          updatedAt: sql`excluded.updated_at`,
+          // Note: enabled is intentionally omitted to preserve user toggle state
+        },
         target: [aiModels.id, aiModels.userId, aiModels.providerId],
-        where: isNull(aiModels.workspaceId),
+        targetWhere: isNull(aiModels.workspaceId),
       })
       .returning();
   };
